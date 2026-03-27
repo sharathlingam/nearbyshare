@@ -1,0 +1,3 @@
+.peer-placeholder {
+  @apply px-6 py-4 bg-white rounded-lg shadow-lg text-gray-800 font-medium cursor-pointer hover:scale-105 transition-transform;
+}
