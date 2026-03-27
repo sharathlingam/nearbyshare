@@ -1,26 +1,8 @@
 use crate::state::{Peer, SharedState};
 use mdns_sd::{ServiceDaemon, ServiceEvent, ServiceInfo};
-use std::process::Command;
 
 const SERVICE_TYPE: &str = "_nearshare._tcp.local.";
 const SERVICE_PORT: u16 = 7463;
-
-/// Returns the current machine's hostname, or "unknown-device" if unavailable
-pub fn hostname() -> String {
-    Command::new("hostname")
-        .output()
-        .ok()
-        .and_then(|output| {
-            if output.status.success() {
-                String::from_utf8(output.stdout).ok()
-            } else {
-                None
-            }
-        })
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "unknown-device".to_string())
-}
 
 /// Starts mDNS service discovery: registers our service and browses for peers
 /// Runs indefinitely, updating the shared state as peers are discovered or lost
@@ -34,8 +16,23 @@ pub async fn start_discovery(state: SharedState, our_name: String) {
         }
     };
 
+    // Prepare instance name (without .local) and hostname (with .local.)
+    let instance_name = our_name.trim_end_matches(".local").to_string();
+    let hostname = if our_name.ends_with(".local") {
+        our_name.clone()
+    } else {
+        format!("{}.local.", &our_name)
+    };
+
     // Register our own service
-    let service_info = ServiceInfo::new(SERVICE_TYPE, &our_name, &our_name, "", SERVICE_PORT, None);
+    let service_info = ServiceInfo::new(
+        SERVICE_TYPE,
+        &instance_name,  // instance name (no .local)
+        &hostname,       // hostname (must end with .local.)
+        "",              // IPv4 address (empty means auto-detect)
+        SERVICE_PORT,
+        None,
+    );
 
     if let Ok(service_info) = service_info {
         if let Err(e) = mdns.register(service_info) {
@@ -60,7 +57,7 @@ pub async fn start_discovery(state: SharedState, our_name: String) {
             match event {
                 ServiceEvent::ServiceResolved(info) => {
                     // Ignore ourselves
-                    if info.get_fullname().contains(&our_name) {
+                    if info.get_fullname().contains(&instance_name) {
                         continue;
                     }
 
@@ -87,7 +84,7 @@ pub async fn start_discovery(state: SharedState, our_name: String) {
                 }
                 ServiceEvent::ServiceRemoved(_ty, fullname) => {
                     // Ignore ourselves
-                    if fullname.contains(&our_name) {
+                    if fullname.contains(&instance_name) {
                         continue;
                     }
 

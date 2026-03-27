@@ -43,18 +43,15 @@ pub enum TransferState {
 }
 
 // Central app state shared across async tasks
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct AppState {
-    pub peers: HashMap<String, Peer>,
-    pub transfers: HashMap<String, TransferState>,
+    peers: HashMap<String, Peer>,
+    transfers: HashMap<String, TransferState>,
 }
 
 impl AppState {
     pub fn new() -> Self {
-        Self {
-            peers: HashMap::new(),
-            transfers: HashMap::new(),
-        }
+        Self::default()
     }
 
     pub fn add_peer(&mut self, peer: Peer) {

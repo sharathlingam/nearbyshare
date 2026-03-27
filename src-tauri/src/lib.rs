@@ -6,6 +6,9 @@ use state::{AppState, Peer, SharedState};
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 
+#[cfg(mobile)]
+use tauri::mobile_entry_point;
+
 /// Returns the current machine's hostname, or "unknown-device" if unavailable
 fn hostname() -> String {
     Command::new("hostname")
@@ -43,6 +46,7 @@ async fn send_file_to_peer(
     transfer::send_file(peer_ip, peer_port, file_path, state.inner().clone()).await
 }
 
+#[cfg_attr(mobile, mobile_entry_point)]
 pub fn run() {
     // Initialize shared application state
     let app_state = Arc::new(Mutex::new(AppState::new()));
@@ -54,7 +58,16 @@ pub fn run() {
     let discovery_state = app_state.clone();
     let receiver_state = app_state.clone();
 
-    tauri::Builder::default()
+    #[allow(unused_mut)]
+    let mut builder = tauri::Builder::default();
+
+    // Global shortcut plugin is desktop-only
+    #[cfg(desktop)]
+    {
+        builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
+    }
+
+    builder
         .setup(|_app| {
             // Spawn discovery task
             tauri::async_runtime::spawn(async move {

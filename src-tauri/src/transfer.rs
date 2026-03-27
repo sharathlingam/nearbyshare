@@ -113,9 +113,9 @@ async fn handle_receive(
     let download_path = home_dir.join("Downloads").join(&filename);
 
     // Create the file
-    let mut output_file: tokio::fs::File = tokio::fs::File::create(&download_path)
+    let mut output_file = File::create(&download_path)
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| format!("Failed to create output file: {}", e))?;
 
     // Read file data in chunks
     let mut total_received: u64 = 0;

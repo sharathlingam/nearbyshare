@@ -18,7 +18,7 @@ interface PeersStore {
   sendFile: (peerId: string, filePath: string) => Promise<void>;
   setOverlayVisible: (visible: boolean) => void;
   startTransferListener: () => Promise<void>;
-  startPolling: () => void;
+  startPolling: () => () => void; // Returns cleanup function
 }
 
 export const usePeersStore = create<PeersStore>((set, get) => ({
@@ -82,9 +82,12 @@ export const usePeersStore = create<PeersStore>((set, get) => ({
     // Initial fetch
     fetchPeers();
 
-    // Poll every 3 seconds
-    setInterval(() => {
+    // Poll every 3 seconds and return cleanup function
+    const intervalId = setInterval(() => {
       fetchPeers();
     }, 3000);
+
+    // Return cleanup function
+    return () => clearInterval(intervalId);
   },
 }));
